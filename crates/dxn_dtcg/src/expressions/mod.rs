@@ -40,11 +40,16 @@ mod modules;
 mod native;
 mod nesting;
 mod sandbox;
+mod standalone;
 
 pub use dxn_dtcg_derive::expression_module;
 pub use modules::ExpressionModule;
 pub(crate) use modules::{DocumentModules, document_modules, validate_modules};
 pub use native::{Json, NativeFunction, NativeModule, NativeReturn};
+pub use standalone::{
+    ExpressionEvaluator, ExpressionImport, ExpressionLanguage, StandaloneExpression,
+    evaluate_expression,
+};
 
 pub(crate) use engine::{Failure, Session};
 

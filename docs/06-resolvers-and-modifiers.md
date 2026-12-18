@@ -73,9 +73,9 @@ A resolver may contain only the members Resolver §4 defines. Anything else fail
 | An inline modifier step | `type`, `name`, `contexts`, `default`, `description`, `$extensions` |
 | A `$ref` step or source reference object | `$ref` and any other members, which are [overrides](#reference-objects-with-overrides) |
 
-The root does not accept `$extensions` or `x-*` members. Put shared JSON under `$defs` instead and
-reach it with local pointer sources such as `{ "$ref": "#/$defs/motion" }`. `$schema` is accepted
-and ignored.
+The root accepts `$extensions` (preserved natively and readable via `DtcgRuntime::root_extensions()`),
+`$defs` (reachable via local pointer sources such as `{ "$ref": "#/$defs/motion" }`), and `$schema`
+(accepted and ignored), while rejecting arbitrary unknown members such as `x-*`.
 
 The same rules apply to the root and to [nested resolvers](#nested-resolvers). A resolver is checked
 when discovery reaches it, which means on every call that involves it.
@@ -92,22 +92,24 @@ fn structure_error(resolver: &str) -> String {
 }
 
 fn main() -> Result<(), DtcgError> {
-    // `$schema`, `$defs`, `name` and `description` are fine.
+    // `$schema`, `$defs`, `$extensions`, `name` and `description` are fine.
     let runtime = DtcgRuntime::from_json(
         "r.json",
         r##"{
           "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
           "version": "2025.10",
           "name": "Acme",
+          "$extensions": { "vendor": { "tag": "v1" } },
           "$defs": { "base": { "gap": { "$type": "number", "$value": 8 } } },
           "resolutionOrder": [{ "type": "set", "name": "base", "sources": [{ "$ref": "#/$defs/base" }] }]
         }"##,
     )?;
     assert_eq!(runtime.resolve(&[])?.ready().unwrap().get("gap").unwrap().value, 8);
+    assert!(runtime.root_extensions()?.ready().unwrap().is_some());
 
     assert_eq!(
-        structure_error(r#"{ "version": "2025.10", "$extensions": {}, "resolutionOrder": [{ "type": "set", "name": "s", "sources": [] }] }"#),
-        "unknown resolver member `$extensions` in the resolver root"
+        structure_error(r#"{ "version": "2025.10", "x-vendor": {}, "resolutionOrder": [{ "type": "set", "name": "s", "sources": [] }] }"#),
+        "unknown resolver member `x-vendor` in the resolver root"
     );
     assert_eq!(
         structure_error(r##"{ "version": "2025.10", "sets": { "base": { "sources": [], "tokens": {} } }, "resolutionOrder": [{ "$ref": "#/sets/base" }] }"##),

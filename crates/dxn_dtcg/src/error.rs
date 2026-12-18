@@ -96,6 +96,19 @@ pub enum DtcgError {
     },
 }
 
+impl DtcgError {
+    /// Converts this error into a structured, redacted [`crate::DtcgDiagnostic`] with stable
+    /// machine-readable error codes and detail payloads.
+    pub fn diagnostic(&self) -> crate::DtcgDiagnostic {
+        crate::DtcgDiagnostic::from_error(self)
+    }
+
+    /// Returns the structured [`crate::DtcgDiagnosticCode`] for this error.
+    pub fn diagnostic_code(&self) -> crate::DtcgDiagnosticCode {
+        self.diagnostic().code()
+    }
+}
+
 pub(crate) fn invalid(resource: &ResourceId, message: &str) -> DtcgError {
     DtcgError::InvalidDocument {
         resource: resource.clone(),
