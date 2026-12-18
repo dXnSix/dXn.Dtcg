@@ -19,6 +19,7 @@ const ROOT_MEMBERS: &[&str] = &[
     "resolutionOrder",
     "$schema",
     "$defs",
+    "$extensions",
 ];
 const SET_MEMBERS: &[&str] = &["description", "sources", "$extensions"];
 const MODIFIER_MEMBERS: &[&str] = &["description", "contexts", "default", "$extensions"];
@@ -51,6 +52,7 @@ pub(crate) fn validate_resolver(resource: &ResourceId, value: &Value) -> Result<
         return Err(invalid(resource, "resolver version must be `2025.10`"));
     }
     check_members(resource, object, ROOT_MEMBERS, "the resolver root")?;
+    optional_object(resource, object, "$extensions")?;
     if let Some(sets) = optional_object(resource, object, "sets")? {
         for (name, set) in sets {
             let set_object = set
@@ -340,6 +342,12 @@ pub(crate) fn resolve_local_reference(
         ));
     }
     document.select(pointer)?.overlay(reference)
+}
+
+/// Read the optional `$extensions` object declared on a resolver (or set/modifier)
+/// definition without stripping or mutating its members.
+pub fn resolver_extensions(definition: &Value) -> Option<&Map<String, Value>> {
+    definition.get("$extensions").and_then(Value::as_object)
 }
 
 /// Read a set's ordered source array, validating its DTCG shape without

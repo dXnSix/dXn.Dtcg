@@ -15,6 +15,7 @@ fn resolver() -> Value {
         "description": "a resolver",
         "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
         "$defs": {"anything": {"goes": true}},
+        "$extensions": {"dev.tinto.themeContract": "tinto@1", "vendor": {"flag": true}},
         "sets": {"base": {"description": "base", "sources": [], "$extensions": {"x": 1}}},
         "modifiers": {"theme": {"description": "theme", "contexts": two_contexts(), "default": "light", "$extensions": {}}},
         "resolutionOrder": [
@@ -56,7 +57,6 @@ fn every_allowed_member_is_accepted() {
 fn unknown_members_are_rejected_at_every_location() {
     let cases = [
         ("/extra", "the resolver root"),
-        ("/$extensions", "the resolver root"),
         ("/x-vendor", "the resolver root"),
         ("/sets/base/extra", "set `base`"),
         ("/modifiers/theme/extra", "modifier `theme`"),
@@ -139,14 +139,58 @@ fn nested_resolvers_follow_the_same_rules() {
 
 #[wasm_bindgen_test(unsupported = test)]
 fn source_references_apply_the_same_structure_rules() {
-    let mut document = resolver();
-    document["$extensions"] = json!({"example": {"$ref": "do-not-load.json"}});
-    let runtime = DtcgRuntime::from_json("root.json", document.to_string()).unwrap();
+    // Root `$extensions` is preserved natively and arbitrary `$ref` inside it is never fetched.
+    let mut with_ext = resolver();
+    with_ext["$extensions"] = json!({"example": {"$ref": "do-not-load.json"}});
+    let runtime = DtcgRuntime::from_json("root.json", with_ext.to_string()).unwrap();
+    let refs = runtime.source_references().unwrap().ready().unwrap();
+    assert!(
+        !refs
+            .iter()
+            .any(|r| r.reference().resource_id().as_str() == "do-not-load.json")
+    );
+    let preserved = runtime.root_extensions().unwrap().ready().unwrap().unwrap();
+    assert_eq!(
+        preserved.get("example"),
+        Some(&json!({"$ref": "do-not-load.json"}))
+    );
+
+    // Non-object `$extensions` at the resolver root is still rejected.
+    let mut bad_ext = resolver();
+    bad_ext["$extensions"] = json!(42);
+    assert_eq!(
+        invalid_message(&bad_ext),
+        "resolver $extensions must be an object"
+    );
+
+    // Unknown root members are still rejected by source_references.
+    let mut unknown = resolver();
+    unknown["extra"] = json!(1);
+    let bad_runtime = DtcgRuntime::from_json("root.json", unknown.to_string()).unwrap();
     assert!(matches!(
-        runtime.source_references(),
+        bad_runtime.source_references(),
         Err(DtcgError::InvalidDocument { message, .. })
-            if message == "unknown resolver member `$extensions` in the resolver root"
+            if message == "unknown resolver member `extra` in the resolver root"
     ));
+
     let valid = DtcgRuntime::from_json("root.json", resolver().to_string()).unwrap();
     assert!(valid.source_references().unwrap().is_ready());
+}
+
+#[wasm_bindgen_test(unsupported = test)]
+fn resolver_root_extensions_are_preserved_during_resolution() {
+    let doc = resolver();
+    let runtime = DtcgRuntime::from_json("root.json", doc.to_string()).unwrap();
+    let extensions = runtime
+        .root_extensions()
+        .unwrap()
+        .ready()
+        .unwrap()
+        .expect("root $extensions should be preserved");
+    assert_eq!(
+        extensions.get("dev.tinto.themeContract"),
+        Some(&json!("tinto@1"))
+    );
+    assert_eq!(extensions.get("vendor"), Some(&json!({"flag": true})));
+    assert!(runtime.resolve(&[]).unwrap().is_ready());
 }

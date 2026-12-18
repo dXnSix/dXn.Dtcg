@@ -3,7 +3,6 @@
 mod affected_resolution;
 mod catalog;
 mod color;
-#[cfg(feature = "diagnostics")]
 mod diagnostics;
 mod dtcg_component_tokens;
 mod dtcg_tokens;
@@ -34,8 +33,9 @@ pub mod values;
 
 pub use affected_resolution::AffectedResolution;
 pub use catalog::DocumentCatalog;
-#[cfg(feature = "diagnostics")]
-pub use diagnostics::{DtcgDiagnostic, DtcgDiagnosticCode};
+pub use diagnostics::{
+    DtcgDiagnostic, DtcgDiagnosticCode, DtcgDiagnosticDetail, ExpressionDiagnosticKind,
+};
 pub use dtcg_component_tokens::DtcgComponentTokens;
 pub use dtcg_tokens::{DtcgTokens, join_token_path};
 pub use dxn_dtcg_derive::{DtcgComponentTokens, DtcgTokens};
@@ -60,7 +60,7 @@ pub use value::{
     BLUR_TYPE, BOOLEAN_TYPE, STRING_TYPE, ValueValidationError, validate_value, validate_value_with,
 };
 
-pub use resolver_definition::{modifier_contexts, set_sources};
+pub use resolver_definition::{modifier_contexts, resolver_extensions, set_sources};
 pub use source_occurrence::SourceOccurrence;
 pub use source_origin::SourceOrigin;
 mod source_reference;

@@ -276,6 +276,29 @@ impl DtcgRuntime {
         selection::modifier_axes(root, &parse_document(root, json)?).map(Resolution::Ready)
     }
 
+    /// Returns the preserved root-level `$extensions` object of the root document (resolver
+    /// or token document), validating resolver structure when the root is a resolver.
+    pub fn root_extensions(
+        &self,
+    ) -> Result<Resolution<Option<serde_json::Map<String, serde_json::Value>>>, DtcgError> {
+        let root = required_root(self.root.as_ref())?;
+        let Some(json) = self.catalog.json(root)? else {
+            return Ok(Resolution::Missing(vec![DocumentRequest {
+                resource_id: root.clone(),
+                referenced_from: root.clone(),
+                original_reference: root.as_str().into(),
+                kind: crate::DocumentKind::Json,
+            }]));
+        };
+        let document = parse_document(root, json)?;
+        if crate::resolver_definition::is_resolver(&document) {
+            crate::resolver_definition::validate_resolver(root, &document)?;
+        }
+        Ok(Resolution::Ready(
+            crate::resolver_definition::resolver_extensions(&document).cloned(),
+        ))
+    }
+
     /// Every selection of the root resolver's modifiers: each combination of
     /// one context per [`ModifierAxis`] of [`DtcgRuntime::modifiers`], in
     /// that order. A root that is a plain token document has one selection,
