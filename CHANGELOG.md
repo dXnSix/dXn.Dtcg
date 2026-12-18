@@ -6,6 +6,11 @@ crates share one version and one release tag `vX.Y.Z`. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). It is generated from
 Conventional Commits by release-plz.
 
+## [1.5.0] - 2026-12-18
+
+### Features
+- *(dtcg)* preserve resolver extensions, expose structured diagnostics, and add standalone expression evaluator
+
 ## [1.4.0] - 2026-11-15
 
 ### Features
